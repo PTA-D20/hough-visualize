@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Hough Line Editor (ρ, θ)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Hough Line Editor</h1>
+      <span class="formula">x·cos(θ) + y·sin(θ) = ρ</span>
+    </div>
+    <div class="toolbar">
+      <label class="btn btn-secondary" title="Upload background reference image">
+        Upload Image
+        <input type="file" id="bgImageInput" accept="image/*" hidden />
+      </label>
+      <button id="clearBgBtn" class="btn btn-ghost" title="Remove background image" disabled>Clear Image</button>
+      <button id="resetViewBtn" class="btn btn-ghost" title="Reset pan and zoom">Reset View</button>
+      <button id="exportJsonBtn" class="btn btn-primary">Export JSON</button>
+    </div>
+  </header>
+
+  <main class="workspace-grid">
+    <!-- Main Image Plane -->
+    <section class="panel canvas-panel">
+      <div class="panel-header">
+        <span>Image Coordinate Plane (Top-Left Origin 0,0)</span>
+        <div class="canvas-meta">
+          <span id="cursorCoord">Cursor: (0, 0)</span>
+          <span id="zoomReadout">Zoom: 100%</span>
+        </div>
+      </div>
+
+      <div class="canvas-subbar">
+        <div class="control-inline">
+          <label for="pivotSelect">Rotation Pivot:</label>
+          <select id="pivotSelect">
+            <option value="closest">Closest Point to Origin (ρ₀, θ)</option>
+            <option value="origin">Image Origin (0, 0)</option>
+          </select>
+        </div>
+        <div class="hint">
+          Drag line: translate (ρ) · Drag handle: rotate (θ) · Drag empty canvas / Middle-drag: pan · Wheel: zoom
+        </div>
+      </div>
+
+      <div id="imageCanvasContainer" class="canvas-wrap">
+        <canvas id="imageCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Right Inspector: Parameter Controls + Line Management + Hough Space -->
+    <aside class="sidebar">
+      <!-- Parameter Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <span id="activeLineTitle">Parameters — Line #1</span>
+          <span id="boundaryBadge" class="badge">Within Bounds</span>
+        </div>
+
+        <div class="param-block">
+          <div class="param-top">
+            <label for="rhoNum">Rho (ρ, px)</label>
+            <label class="lock-toggle">
+              <input type="checkbox" id="lockRhoCheckbox" />
+              <span>Lock ρ</span>
+            </label>
+          </div>
+          <div class="param-inputs">
+            <input type="number" id="rhoNum" step="0.1" />
+            <input type="range" id="rhoRange" step="0.5" />
+          </div>
+          <div class="constraint-row">
+            <label>Min ρ <input type="number" id="rhoMinInput" step="1" /></label>
+            <label>Max ρ <input type="number" id="rhoMaxInput" step="1" /></label>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="param-block">
+          <div class="param-top">
+            <label for="thetaNum">Theta (θ, deg [0°, 180°))</label>
+            <label class="lock-toggle">
+              <input type="checkbox" id="lockThetaCheckbox" />
+              <span>Lock θ</span>
+            </label>
+          </div>
+          <div class="param-inputs">
+            <input type="number" id="thetaNum" step="0.1" />
+            <input type="range" id="thetaRange" step="0.5" />
+          </div>
+          <div class="constraint-row">
+            <label>Min θ <input type="number" id="thetaMinInput" step="1" /></label>
+            <label>Max θ <input type="number" id="thetaMaxInput" step="1" /></label>
+          </div>
+        </div>
+
+        <div class="readout-strip">
+          <div>θ (rad): <strong id="thetaRadReadout">0.000000</strong></div>
+          <div>Normal: <strong id="normalVecReadout">(1.000, 0.000)</strong></div>
+          <div>Foot: <strong id="footPtReadout">(0.0, 0.0)</strong></div>
+        </div>
+      </section>
+
+      <!-- Line Management Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <span>Lines (<span id="lineCount">0</span>)</span>
+          <div class="btn-group">
+            <button id="addLineBtn" class="btn btn-sm btn-primary">+ Add</button>
+            <button id="dupLineBtn" class="btn btn-sm btn-secondary">Duplicate</button>
+            <button id="delLineBtn" class="btn btn-sm btn-danger">Delete</button>
+          </div>
+        </div>
+        <div id="linesList" class="lines-list"></div>
+      </section>
+
+      <!-- Hough Space Panel -->
+      <section class="panel hough-panel">
+        <div class="panel-header">
+          <span>Hough Space (θ vs. ρ)</span>
+          <span class="sub-tag">Click point to select</span>
+        </div>
+        <div id="houghCanvasContainer" class="canvas-wrap hough-wrap">
+          <canvas id="houghCanvas"></canvas>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Export Modal -->
+  <dialog id="exportModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Exported Line Parameters (JSON)</h3>
+        <button id="closeModalBtn" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <pre id="jsonOutput" class="json-box"></pre>
+      <div class="modal-actions">
+        <span id="copyStatus" class="copy-status"></span>
+        <button id="copyJsonBtn" class="btn btn-primary">Copy to Clipboard</button>
+        <button id="downloadJsonBtn" class="btn btn-secondary">Download .json</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
